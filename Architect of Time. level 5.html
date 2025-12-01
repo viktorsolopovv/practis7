@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Архитекторы времени</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.2/p5.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            font-size: 16px;
+        }
+
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            color: white;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            margin: 20px;
+        }
+        
+        canvas {
+            border: 3px solid #2c3e50;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            background: #34495e;
+            max-width: 100%;
+            height: auto;
+        }
+        
+        #menu-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(52, 73, 94, 0.95) 0%, rgba(44, 62, 80, 0.95) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            z-index: 10;
+        }
+        
+        .menu-title {
+            font-size: 3em;
+            color: #ecf0f1;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+        
+        .menu-subtitle {
+            font-size: 1.2em;
+            color: #bdc3c7;
+            margin-bottom: 50px;
+            text-align: center;
+            max-width: 80%;
+            line-height: 1.5;
+        }
+        
+        .menu-button {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            margin: 10px;
+            border-radius: 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            min-height: 60px;
+            font-size: 1.1em;
+        }
+        
+        .menu-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(135deg, #c0392b, #e74c3c);
+        }
+        
+        .menu-button:active {
+            transform: translateY(0);
+        }
+        
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: min(300px, 90%);
+        }
+        
+        .status-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(44, 62, 80, 0.95);
+            padding: 15px;
+            border-radius: 10px;
+            color: #ecf0f1;
+            font-size: 1em;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.1);
+            min-width: 180px;
+        }
+        
+        .status-item {
+            margin: 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1em;
+        }
+        
+        .status-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9em;
+            flex-shrink: 0;
+        }
+        
+        .notifications {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            max-width: min(400px, 90vw);
+            z-index: 5;
+        }
+        
+        .notification {
+            background: rgba(46, 204, 113, 0.95);
+            color: white;
+            padding: 12px 16px;
+            margin: 6px 0;
+            border-radius: 8px;
+            font-size: 0.95em;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            animation: slideIn 0.3s ease;
+            backdrop-filter: blur(10px);
+            border-left: 4px solid rgba(255,255,255,0.3);
+            line-height: 1.4;
+        }
+        
+        .notification.error {
+            background: rgba(231, 76, 60, 0.95);
+        }
+        
+        .notification.warning {
+            background: rgba(241, 196, 15, 0.95);
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(-100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        #pause-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            z-index: 20;
+            color: white;
+        }
+        
+        .pause-title {
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .project-card {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .project-card:active {
+            transform: scale(0.95);
+        }
+
+        @media (max-width: 768px) {
+            body {
+                font-size: 14px;
+                padding: 10px;
+            }
+
+            #game-container {
+                margin: 10px;
+                width: calc(100% - 20px);
+            }
+            
+            .menu-title {
+                font-size: 2em;
+                margin-bottom: 20px;
+            }
+            
+            .menu-subtitle {
+                font-size: 1em;
+                margin-bottom: 30px;
+            }
+
+            .menu-button {
+                padding: 12px 30px;
+                font-size: 1em;
+                min-height: 50px;
+            }
+            
+            .status-panel {
+                top: 10px;
+                left: 10px;
+                padding: 10px;
+                font-size: 0.9em;
+                min-width: 160px;
+            }
+
+            .status-item {
+                margin: 6px 0;
+                font-size: 0.9em;
+            }
+            
+            .notifications {
+                bottom: 10px;
+                left: 10px;
+                max-width: calc(100vw - 40px);
+            }
+
+            .notification {
+                padding: 10px 12px;
+                font-size: 0.9em;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .menu-title {
+                font-size: 1.8em;
+            }
+
+            .status-panel {
+                position: relative;
+                top: 10px;
+                left: 10px;
+                right: 10px;
+                width: calc(100% - 20px);
+                margin-bottom: 10px;
+            }
+
+            .button-group {
+                width: 100%;
+                max-width: 280px;
+            }
+        }
+
+        @media (max-height: 700px) {
+            .menu-title {
+                font-size: 2em;
+                margin-bottom: 20px;
+            }
+            
+            .menu-subtitle {
+                font-size: 1em;
+                margin-bottom: 30px;
+            }
+
+            .menu-button {
+                padding: 10px 25px;
+                min-height: 45px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="loading-screen">
+        <div class="spinner"></div>
+        <p>Загрузка игры...</p>
+    </div>
+
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+        
+        <div id="menu-screen">
+            <h1 class="menu-title"> Архитекторы Времени</h1>
+            <p class="menu-subtitle">Стройте величественные сооружения, управляйте ресурсами и создайте город будущего!</p>
+            <div class="button-group">
+                <button class="menu-button" onclick="startGame()">🎮 Начать игру</button>
+                <button class="menu-button" onclick="showSettings()">⚙️ Настройки</button>
+                <button class="menu-button" onclick="showInstructions()">📖 Инструкция</button>
+            </div>
+        </div>
+        
+        <div id="pause-screen">
+            <h2 class="pause-title">⏸️ Пауза</h2>
+            <div class="button-group">
+                <button class="menu-button" onclick="resumeGame()">▶️ Продолжить</button>
+                <button class="menu-button" onclick="showMenu()">🏠 В меню</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let projects = [];
+        let selectedProject = null;
+        let resources = 1000;
+        let time = 0;
+        let architect = { x: 50, y: 50, size: 40, animFrame: 0 };
+        let cityscape = [];
+        let level = 1;
+        let events = [];
+        let gameState = "menu";
+        let canvas;
+        let cachedGraphics = {};
+        let isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+        let frameCount = 0;
+        let lastFrameTime = 0;
+
+        let settings = {
+            sound: true,
+            music: true,
+            difficulty: "normal",
+            performanceMode: isMobile
+        };
+
+        const menuScreen = document.getElementById('menu-screen');
+        const pauseScreen = document.getElementById('pause-screen');
+        const gameContainer = document.getElementById('game-container');
+        const loadingScreen = document.getElementById('loading-screen');
+
+        function setup() {
+            const containerWidth = gameContainer.offsetWidth;
+            const canvasWidth = Math.min(800, containerWidth - 40);
+            const canvasHeight = (canvasWidth * 600) / 800;
+            
+            canvas = createCanvas(canvasWidth, canvasHeight);
+            canvas.parent('game-container');
+            canvas.id('game-canvas');
+            
+            setTimeout(() => {
+                loadingScreen.style.display = 'none';
+            }, 1000);
+            
+            createStatusPanel();
+            initProjects(level);
+            generateCityscape();
+            initEvents();
+            cacheStaticGraphics();
+            
+            noCursor();
+            frameRate(60);
+        }
+
+        function windowResized() {
+            const containerWidth = gameContainer.offsetWidth;
+            const canvasWidth = Math.min(800, containerWidth - 40);
+            const canvasHeight = (canvasWidth * 600) / 800;
+            
+            resizeCanvas(canvasWidth, canvasHeight);
+            cacheStaticGraphics();
+        }
+
+        function cacheStaticGraphics() {
+            cachedGraphics = {};
+            
+            cachedGraphics.buildings = createGraphics(100, 150);
+            cachedGraphics.buildings.fill(120, 120, 120);
+            cachedGraphics.buildings.rect(0, 0, 100, 150);
+            cachedGraphics.buildings.fill(255, 255, 0);
+            for (let floor = 1; floor <= 5; floor++) {
+                for (let win = 1; win <= 3; win++) {
+                    cachedGraphics.buildings.rect(win * 20, 150 - floor * 30, 15, 15);
+                }
+            }
+        }
+
+        function draw() {
+            const currentTime = millis();
+            const deltaTime = currentTime - lastFrameTime;
+            
+            if (settings.performanceMode && deltaTime < 1000/30) {
+                return;
+            }
+            
+            lastFrameTime = currentTime;
+            frameCount++;
+
+            switch (gameState) {
+                case "menu":
+                    drawMenuBackground();
+                    break;
+                case "playing":
+                    drawGame();
+                    updateGame();
+                    updateStatusDisplay();
+                    break;
+                case "paused":
+                    drawGame();
+                    break;
+                case "win":
+                case "lose":
+                    drawGame();
+                    drawEndScreen();
+                    break;
+            }
+        }
+
+        function drawMenuBackground() {
+            background(52, 73, 94);
+            drawStars();
+            drawCitySilhouette();
+        }
+
+        function drawStars() {
+            fill(255);
+            noStroke();
+            const starCount = settings.performanceMode ? 25 : 50;
+            for (let i = 0; i < starCount; i++) {
+                let x = (i * 23) % width;
+                let y = (i * 17) % height;
+                let size = sin(frameCount * 0.01 + i) * 1.5 + 1.5;
+                ellipse(x, y, size, size);
+            }
+        }
+
+        function drawCitySilhouette() {
+            fill(44, 62, 80);
+            beginShape();
+            vertex(0, height);
+            const step = settings.performanceMode ? 40 : 20;
+            for (let i = 0; i <= width; i += step) {
+                let h = height - 200 + sin(i * 0.02 + frameCount * 0.005) * 30;
+                vertex(i, h);
+            }
+            vertex(width, height);
+            endShape(CLOSE);
+        }
+
+        function drawGame() {
+            drawSkyGradient();
+            drawCityscape();
+            drawArchitect();
+            drawGameInterface();
+        }
+
+        function drawSkyGradient() {
+            if (settings.performanceMode) {
+                background(135, 206, 235);
+                fill(255, 165, 0);
+                rect(0, height * 0.7, width, height * 0.3);
+            } else {
+                for (let y = 0; y < height; y += 2) {
+                    let inter = map(y, 0, height, 0, 1);
+                    let c = lerpColor(color(135, 206, 235), color(255, 165, 0), inter);
+                    stroke(c);
+                    line(0, y, width, y);
+                }
+            }
+        }
+
+        function drawCityscape() {
+            fill(34, 153, 84);
+            rect(0, height * 0.67, width, height * 0.33);
+            
+            const itemsToDraw = settings.performanceMode ? 
+                Math.min(cityscape.length, 3 + level) : cityscape.length;
+            
+            for (let i = 0; i < itemsToDraw; i++) {
+                let item = cityscape[i];
+                push();
+                translate(item.x, item.y);
+                
+                if (item.type === "building" && cachedGraphics.buildings) {
+                    image(cachedGraphics.buildings, 0, -item.height, item.size, item.height);
+                } else if (item.type === "tree") {
+                    fill(0, 100, 0);
+                    ellipse(item.size/2, -item.size/2, item.size, item.size);
+                    fill(139, 69, 19);
+                    rect(item.size/2 - 5, 0, 10, item.size/2);
+                } else if (item.type === "monument") {
+                    fill(200, 200, 200);
+                    triangle(0, 0, item.size, 0, item.size/2, -item.size);
+                }
+                
+                pop();
+            }
+        }
+
+        function drawArchitect() {
+            architect.animFrame += settings.performanceMode ? 0.05 : 0.1;
+            let offset = sin(architect.animFrame) * 5;
+            
+            push();
+            translate(architect.x, architect.y + offset);
+            
+            fill(70, 130, 180);
+            ellipse(0, 0, architect.size, architect.size);
+            
+            fill(255, 218, 185);
+            ellipse(0, -15, 25, 25);
+            
+            fill(0);
+            ellipse(-5, -18, 5, 5);
+            ellipse(5, -18, 5, 5);
+            
+            stroke(0);
+            strokeWeight(2);
+            noFill();
+            arc(0, -12, 10, 5, 0, PI);
+            noStroke();
+            
+            pop();
+        }
+
+        function drawGameInterface() {
+            drawProjectsPanel();
+        }
+
+        function drawProjectsPanel() {
+            const panelHeight = height * 0.23;
+            const panelY = height - panelHeight;
+            
+            fill(44, 62, 80, 200);
+            rect(0, panelY, width, panelHeight);
+            
+            fill(236, 240, 241);
+            textSize(16);
+            textAlign(LEFT);
+            text(" ДОСТУПНЫЕ ПРОЕКТЫ:", 20, panelY + 25);
+            
+            const cardWidth = (width - 40) / projects.length;
+            for (let i = 0; i < projects.length; i++) {
+                let x = 20 + i * cardWidth;
+                let y = panelY + 45;
+                let cardHeight = panelHeight - 55;
+                
+                if (projects[i].completed) {
+                    fill(46, 204, 113, 150);
+                } else if (selectedProject === projects[i]) {
+                    fill(52, 152, 219, 200);
+                } else {
+                    fill(149, 165, 166, 200);
+                }
+                rect(x, y, cardWidth - 10, cardHeight, 8);
+                
+                fill(44, 62, 80);
+                textSize(14);
+                textAlign(LEFT);
+                text(` ${projects[i].name}`, x + 10, y + 20);
+                text(` ${projects[i].cost}`, x + 10, y + 40);
+                text(` ${projects[i].duration}`, x + 10, y + 60);
+                text(` ${projects[i].reward}`, x + 10, y + 80);
+                
+                if (selectedProject === projects[i] && !projects[i].completed) {
+                    let progressWidth = map(projects[i].progress, 0, projects[i].duration, 0, cardWidth - 30);
+                    fill(46, 204, 113);
+                    rect(x + 10, y + 70, progressWidth, 8, 4);
+                }
+                
+                drawProjectIcon(projects[i].type, x + cardWidth - 40, y + 25);
+            }
+        }
+
+        function drawProjectIcon(type, x, y) {
+            push();
+            translate(x, y);
+            
+            switch(type) {
+                case "house":
+                    fill(231, 76, 60);
+                    rect(0, 0, 30, 20);
+                    triangle(0, 0, 30, 0, 15, -15);
+                    break;
+                case "bridge":
+                    fill(52, 152, 219);
+                    arc(15, 10, 30, 20, PI, TWO_PI);
+                    break;
+                case "office":
+                    fill(149, 165, 166);
+                    rect(0, 0, 25, 35);
+                    break;
+                case "park":
+                    fill(39, 174, 96);
+                    ellipse(15, 10, 25, 25);
+                    break;
+                case "skyscraper":
+                    fill(44, 62, 80);
+                    rect(0, 0, 20, 45);
+                    break;
+                case "tunnel":
+                    fill(127, 140, 141);
+                    rect(0, 5, 30, 15, 5);
+                    break;
+            }
+            
+            pop();
+        }
+
+        function updateGame() {
+            if (gameState !== "playing") return;
+            
+            updateProjectProgress();
+            handleEvents();
+            checkGameState();
+            time += 0.016;
+        }
+
+        function updateProjectProgress() {
+            if (selectedProject && !selectedProject.completed) {
+                let progressSpeed = 0.5;
+                if (settings.difficulty === "hard") progressSpeed *= 0.7;
+                else if (settings.difficulty === "easy") progressSpeed *= 1.3;
+                
+                if (level >= 3) progressSpeed *= 1.2;
+                
+                selectedProject.progress += progressSpeed;
+                
+                if (selectedProject.progress >= selectedProject.duration) {
+                    completeProject(selectedProject);
+                }
+            }
+        }
+
+        function completeProject(project) {
+            project.completed = true;
+            resources += project.reward;
+            addNotification(` Проект "${project.name}" завершён! +${project.reward} ресурсов`, "success");
+            selectedProject = null;
+        }
+
+        function handleEvents() {
+            if (events.length >= 2) return;
+            
+            for (let i = events.length - 1; i >= 0; i--) {
+                if (time >= events[i].time) {
+                    triggerEvent(events[i]);
+                    events.splice(i, 1);
+                    
+                    if (random() < 0.3 && events.length < 2) {
+                        scheduleRandomEvent();
+                    }
+                }
+            }
+        }
+
+        function triggerEvent(event) {
+            switch(event.type) {
+                case "resource_loss":
+                    resources = max(0, resources - event.value);
+                    addNotification(` ${event.message} -${event.value} ресурсов`, "error");
+                    break;
+                case "time_delay":
+                    if (selectedProject) {
+                        selectedProject.duration += event.value;
+                        addNotification(`⏰ ${event.message} +${event.value} времени`, "warning");
+                    }
+                    break;
+                case "resource_bonus":
+                    resources += event.value;
+                    addNotification(`🎁 ${event.message} +${event.value} ресурсов`, "success");
+                    break;
+            }
+        }
+
+        function scheduleRandomEvent() {
+            const now = time;
+            const eventTypes = [
+                {
+                    type: "resource_loss",
+                    value: 100 * level,
+                    message: "Задержка поставок материалов!",
+                    time: now + random(50, 100)
+                },
+                {
+                    type: "time_delay", 
+                    value: 50 * level,
+                    message: "Неблагоприятные погодные условия!",
+                    time: now + random(50, 100)
+                },
+                {
+                    type: "resource_bonus",
+                    value: 150 * level,
+                    message: "Найдены дополнительные ресурсы!",
+                    time: now + random(50, 100)
+                }
+            ];
+            
+            events.push(random(eventTypes));
+        }
+
+        function checkGameState() {
+            if (resources <= 0) {
+                gameState = "lose";
+                showEndScreen();
+                return;
+            }
+            
+            const allCompleted = projects.every(p => p.completed);
+            if (allCompleted) {
+                if (level < 3) {
+                    levelUp();
+                } else {
+                    gameState = "win";
+                    showEndScreen();
+                }
+            }
+        }
+
+        function levelUp() {
+            level++;
+            addNotification(`🎉 Уровень ${level} открыт! Новые проекты доступны!`, "success");
+            initProjects(level);
+            generateCityscape();
+            resources += 500;
+            time = 0;
+            events = [];
+        }
+
+        function initProjects(currentLevel) {
+            projects = [];
+            const durationMultiplier = currentLevel === 3 ? 0.8 : 1;
+            
+            switch(currentLevel) {
+                case 1:
+                    projects.push({ 
+                        id: 1, name: "Жилой дом", cost: 300, progress: 0, 
+                        duration: Math.floor(100 * durationMultiplier), completed: false, 
+                        type: "house", reward: 450 
+                    });
+                    projects.push({ 
+                        id: 2, name: "Пешеходный мост", cost: 500, progress: 0, 
+                        duration: Math.floor(150 * durationMultiplier), completed: false, 
+                        type: "bridge", reward: 750 
+                    });
+                    break;
+                case 2:
+                    projects.push({ 
+                        id: 3, name: "Офисное здание", cost: 700, progress: 0, 
+                        duration: Math.floor(200 * durationMultiplier), completed: false, 
+                        type: "office", reward: 1050 
+                    });
+                    projects.push({ 
+                        id: 4, name: "Городской парк", cost: 400, progress: 0, 
+                        duration: Math.floor(120 * durationMultiplier), completed: false, 
+                        type: "park", reward: 600 
+                    });
+                    break;
+                case 3:
+                    projects.push({ 
+                        id: 5, name: "Небоскрёб", cost: 1000, progress: 0, 
+                        duration: Math.floor(300 * durationMultiplier), completed: false, 
+                        type: "skyscraper", reward: 1500 
+                    });
+                    projects.push({ 
+                        id: 6, name: "Подземный тоннель", cost: 800, progress: 0, 
+                        duration: Math.floor(250 * durationMultiplier), completed: false, 
+                        type: "tunnel", reward: 1200 
+                    });
+                    break;
+            }
+        }
+
+        function generateCityscape() {
+            cityscape = [];
+            const buildingCount = settings.performanceMode ? 3 + level : 5 + level;
+            
+            for (let i = 0; i < buildingCount; i++) {
+                let type = random(["building", "tree", "monument"]);
+                let item = {
+                    x: random(100, width - 100),
+                    y: random(height * 0.5, height * 0.8),
+                    type: type,
+                    size: random(30, 80)
+                };
+                
+                if (type === "building") {
+                    item.height = random(80, 150);
+                    item.floors = floor(random(3, 6));
+                }
+                
+                cityscape.push(item);
+            }
+        }
+
+        function initEvents() {
+            events = [{
+                time: random(50, 100),
+                type: "resource_loss",
+                value: 100,
+                message: "Задержка поставок материалов!"
+            }];
+        }
+
+        function startGame() {
+            gameState = "playing";
+            menuScreen.style.display = "none";
+            cursor();
+            resources = 1000;
+            time = 0;
+            level = 1;
+            initProjects(level);
+            generateCityscape();
+            initEvents();
+        }
+
+        function showSettings() {
+            const newDifficulty = prompt(
+                "Настройки игры:\n\n" +
+                "Сложность:\n1 - Лёгкая\n2 - Нормальная\n3 - Сложная\n\n" +
+                "Текущая сложность: " + (settings.difficulty === "easy" ? "Лёгкая" : 
+                settings.difficulty === "normal" ? "Нормальная" : "Сложная") +
+                "\n\nВведите номер новой сложности:",
+                settings.difficulty === "easy" ? "1" : settings.difficulty === "normal" ? "2" : "3"
+            );
+            
+            if (newDifficulty) {
+                switch(newDifficulty) {
+                    case "1": settings.difficulty = "easy"; break;
+                    case "2": settings.difficulty = "normal"; break;
+                    case "3": settings.difficulty = "hard"; break;
+                }
+            }
+            
+            if (confirm("Включить режим производительности для слабых устройств? " + 
+                       (settings.performanceMode ? "(Сейчас включен)" : "(Сейчас выключен)"))) {
+                settings.performanceMode = !settings.performanceMode;
+            }
+        }
+
+        function showInstructions() {
+            alert("🎮 Инструкция по игре:\n\n" +
+                  "• Кликните/тапните на проект для начала строительства\n" +
+                  "• Каждый проект требует ресурсов и времени\n" +
+                  "• Завершённые проекты приносят награду\n" +
+                  "• Следите за случайными событиями\n" +
+                  "• Управление:\n   - ЛКМ/тап: выбор проекта\n   - P/Пробел: пауза\n   - R: перезапуск");
+        }
+
+        function pauseGame() {
+            if (gameState === "playing") {
+                gameState = "paused";
+                pauseScreen.style.display = "flex";
+            }
+        }
+
+        function resumeGame() {
+            if (gameState === "paused") {
+                gameState = "playing";
+                pauseScreen.style.display = "none";
+            }
+        }
+
+        function showMenu() {
+            gameState = "menu";
+            pauseScreen.style.display = "none";
+            menuScreen.style.display = "flex";
+            events = [];
+            document.querySelector('.notifications')?.remove();
+        }
+
+        function showEndScreen() {
+            setTimeout(() => {
+                if (gameState === "win") {
+                    alert("🎊 Поздравляем! Вы успешно построили город будущего!\n\nВсе уровни пройдены!");
+                } else if (gameState === "lose") {
+                    alert("💸 Игра окончена! Ресурсы исчерпаны.\n\nПопробуйте снова!");
+                }
+                showMenu();
+            }, 1000);
+        }
+
+        function createStatusPanel() {
+            const statusPanel = document.createElement('div');
+            statusPanel.className = 'status-panel';
+            statusPanel.innerHTML = `
+                <div class="status-item">
+                    <div class="status-icon" style="background: #e74c3c;">💰</div>
+                    <span id="resources-display">1000</span>
+                </div>
+                <div class="status-item">
+                    <div class="status-icon" style="background: #3498db;">⏱️</div>
+                    <span id="time-display">0</span>
+                </div>
+                <div class="status-item">
+                    <div class="status-icon" style="background: #2ecc71;">🏆</div>
+                    <span id="level-display">1</span>
+                </div>
+            `;
+            gameContainer.appendChild(statusPanel);
+        }
+
+        function addNotification(message, type = "success") {
+            const notificationsContainer = document.querySelector('.notifications') || createNotificationsContainer();
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            notification.setAttribute('aria-live', 'polite');
+            notificationsContainer.appendChild(notification);
+            
+            const allNotifications = notificationsContainer.querySelectorAll('.notification');
+            if (allNotifications.length > 3) {
+                allNotifications[0].remove();
+            }
+            
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.remove();
+                }
+            }, 5000);
+        }
+
+        function createNotificationsContainer() {
+            const container = document.createElement('div');
+            container.className = 'notifications';
+            gameContainer.appendChild(container);
+            return container;
+        }
+
+        function updateStatusDisplay() {
+            const resourcesEl = document.getElementById('resources-display');
+            const timeEl = document.getElementById('time-display');
+            const levelEl = document.getElementById('level-display');
+            
+            if (resourcesEl) resourcesEl.textContent = Math.floor(resources);
+            if (timeEl) timeEl.textContent = Math.floor(time);
+            if (levelEl) levelEl.textContent = level;
+        }
+
+        function mousePressed() {
+            if (gameState === "playing") {
+                if (resources <= 0) return;
+                
+                const panelHeight = height * 0.23;
+                const panelY = height - panelHeight;
+                const cardWidth = (width - 40) / projects.length;
+                
+                for (let i = 0; i < projects.length; i++) {
+                    let x = 20 + i * cardWidth;
+                    let y = panelY + 45;
+                    let cardHeight = panelHeight - 55;
+                    
+                    if (mouseX > x && mouseX < x + cardWidth - 10 && 
+                        mouseY > y && mouseY < y + cardHeight && 
+                        !projects[i].completed) {
+                        
+                        if (resources >= projects[i].cost) {
+                            selectedProject = projects[i];
+                            resources -= projects[i].cost;
+                            addNotification(` Начат проект "${projects[i].name}"!`, "success");
+                        } else {
+                            addNotification(` Недостаточно ресурсов для "${projects[i].name}"!`, "error");
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        function touchStarted() {
+            mousePressed();
+            return false;
+        }
+
+        function keyPressed() {
+            switch(key) {
+                case 'p':
+                case 'P':
+                case ' ':
+                    if (gameState === "playing") {
+                        pauseGame();
+                    } else if (gameState === "paused") {
+                        resumeGame();
+                    }
+                    break;
+                case 'r':
+                case 'R':
+                    if (gameState === "win" || gameState === "lose") {
+                        startGame();
+                    }
+                    break;
+            }
+            return false;
+        }
+
+        window.setup = setup;
+        window.draw = draw;
+        window.mousePressed = mousePressed;
+        window.touchStarted = touchStarted;
+        window.keyPressed = keyPressed;
+        window.windowResized = windowResized;
+        window.startGame = startGame;
+        window.showSettings = showSettings;
+        window.showInstructions = showInstructions;
+        window.resumeGame = resumeGame;
+        window.showMenu = showMenu;
+    </script>
+</body>
+</html>
